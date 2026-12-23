@@ -11,7 +11,11 @@ export type ContentEntry =
  */
 export function localizedEntries(locale: Locale): Promise<Array<ContentEntry>> {
   return Promise.all([
-    getCollection("articles", (entry) => entry.data.lang === locale),
-    getCollection("hotlinks", (entry) => entry.data.lang === locale),
+    getCollection("articles", (entry: CollectionEntry<"articles">) =>
+      entry.data.lang === locale,
+    ),
+    getCollection("hotlinks", (entry: CollectionEntry<"hotlinks">) =>
+      entry.data.lang === locale,
+    ),
   ]).then(([articles, hotlinks]) => [...articles, ...hotlinks]);
 }
