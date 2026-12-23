@@ -55,7 +55,7 @@ export const collections = { articles, hotlinks };
 // Re-export site-level config (not a content collection)
 export const siteConfig = {
   me: "IF Developer",
-  site: "https://ilfroloff.github.io",
+  site: "https://www.if-developer.fyi",
   description:
     "IF Developer's blog. Here I'm sharing my reactions and thoughts, writing articles, useful links",
 };

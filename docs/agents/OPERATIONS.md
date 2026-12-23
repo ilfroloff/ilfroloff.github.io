@@ -22,27 +22,33 @@ npm run sync             # Generate TypeScript types for content collections
 npx astro ...            # Run Astro CLI commands (e.g., astro add, astro check)
 
 # Git hooks
-npm run prepare          # Install Husky hooks (runs automatically on npm install)
+# No install command and no `prepare` script: the hooks ship as committed
+# `.husky/_/` wrapper scripts that delegate to lefthook (devDependency),
+# so `npm install` alone activates nothing.
 ```
 
 ## Key Files
 
-| File                             | Purpose                                                                                             |
-| -------------------------------- | --------------------------------------------------------------------------------------------------- |
-| `astro.config.mjs`               | Astro configuration: integrations (SolidJS, Expressive Code, Sitemap), redirects, Markdown settings |
-| `src/content.config.ts`          | Content collection schemas (Zod), site config exports, type exports                                 |
-| `src/env.d.ts`                   | TypeScript declarations for `PUBLIC_*` environment variables                                        |
-| `eslint.config.mjs`              | ESLint 9 flat config: TypeScript, Astro, JSX a11y, Prettier integration                             |
-| `prettier.config.mjs`            | Prettier config: Astro parser plugin, Markdown prose wrapping                                       |
-| `tsconfig.json`                  | TypeScript config: strict mode, `baseUrl: "./"`, SolidJS JSX source                                 |
-| `src/styles/global.css`          | Tailwind entry point + typography plugin + font family override                                     |
-| `src/layouts/Layout.astro`       | Contains inline `<script is:inline>` for FOUC prevention (runs before hydration)                    |
-| `src/scripts/theme.ts`           | Shared theme types and defaults                                                                     |
-| `.github/workflows/deploy.yml`   | GitHub Pages deployment (push to `main`)                                                            |
-| `.github/workflows/prettify.yml` | Auto-fix and commit formatting on PRs to `main`                                                     |
-| `.husky/pre-commit`              | Runs `lint-staged` before each commit                                                               |
-| `package.json` → `lint-staged`   | Staged file rules: ESLint fix for code, Prettier for Markdown                                       |
-| `public/robots.txt`              | Search engine crawling rules                                                                        |
+| File                             | Purpose                                                                                                                                              |
+| -------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `astro.config.mjs`               | Astro configuration: integrations (SolidJS, Expressive Code, Sitemap), redirects, Markdown settings                                                  |
+| `src/content.config.ts`          | Content collection schemas (Zod), site config exports, type exports                                                                                  |
+| `src/env.d.ts`                   | TypeScript declarations for `PUBLIC_*` environment variables                                                                                         |
+| `eslint.config.mjs`              | ESLint 9 flat config: TypeScript, Astro, JSX a11y, Prettier integration                                                                              |
+| `prettier.config.mjs`            | Prettier config: Astro parser plugin, Markdown prose wrapping                                                                                        |
+| `tsconfig.json`                  | TypeScript config: strict mode, `baseUrl: "./"`, SolidJS JSX source                                                                                  |
+| `src/styles/global.css`          | Tailwind entry point + typography plugin + font family override                                                                                      |
+| `src/layouts/Layout.astro`       | Contains inline `<script is:inline>` for FOUC prevention (runs before hydration); emits OG/Twitter Card meta, hreflang alternates, RSS autodiscovery |
+| `src/utils/i18n-alternates.ts`   | Resolves which locales actually have a rendered version of a path (hreflang/OG alternates source of truth)                                           |
+| `src/utils/rss-feed.ts`          | Shared localized RSS builder used by both feed endpoints                                                                                             |
+| `src/pages/rss.xml.ts`           | EN RSS feed endpoint (`@astrojs/rss`); RU variant at `src/pages/ru/rss.xml.ts`                                                                       |
+| `public/og-default.png`          | 1200×630 default Open Graph card; overridden per entry by `thumbnail` frontmatter                                                                    |
+| `src/scripts/theme.ts`           | Shared theme types and defaults                                                                                                                      |
+| `.github/workflows/deploy.yml`   | GitHub Pages deployment (push to `main`)                                                                                                             |
+| `.github/workflows/prettify.yml` | Lint CI on PRs to `main` (`name: Lint`; runs `npm run lint`, no auto-fix or commit)                                                                  |
+| `lefthook.yml`                   | Git hook config: pre-commit runs `eslint --fix` on staged `*.{mjs,cjs,ts,tsx,astro}` and `prettier --write` on `*.{md,mdx}`                          |
+| `.husky/_/pre-commit`            | Committed hook entrypoint wrapper; delegates to `lefthook` (devDependency)                                                                           |
+| `public/robots.txt`              | Search engine crawling rules                                                                                                                         |
 
 ## Environment Variables
 
@@ -80,18 +86,22 @@ npm run preview
 - **Environment:** `github-pages` with `PUBLIC_*` variables from repository
   vars.
 
-### Prettify (`prettify.yml`)
+### Lint (`prettify.yml`)
 
 - **Trigger:** Pull requests to `main`.
-- **Steps:** Checkout → Setup Node 22 → `npm install` → `npm run lint:fix` →
-  Auto-commit changes with message `[refactored] prettify files`.
-- **Purpose:** Ensures consistent formatting across contributions.
+- **Steps:** Checkout → Setup Node 22 → `npm install` → `npm run lint`
+  (typecheck + ESLint). The job is named `lint` and the workflow `name` is
+  `Lint`; the `prettify.yml` filename is historical.
+- **Purpose:** Verifies contributions lint cleanly; the workflow only reports
+  failures and never auto-fixes or commits changes.
 
 ## Git Hooks
 
-- **Pre-commit:** Runs `lint-staged` via Husky.
-  - `*.{mjs,cjs,ts,tsx,astro}` → `eslint --fix`
-  - `*.{md,mdx}` → `prettier --write`
+- **Pre-commit:** Lefthook (`lefthook.yml`, `parallel: true`), invoked through
+  the committed `.husky/_/pre-commit` wrapper — there is no Husky package or
+  `prepare` script, so no hook install step exists.
+  - `*.{mjs,cjs,ts,tsx,astro}` → `npx eslint --fix` on staged files
+  - `*.{md,mdx}` → `npx prettier --write` on staged files
 
 ## Node Version
 
