@@ -8,6 +8,7 @@ interface SiteLabels {
   articlesDescription: string;
   hotlinksLabel: string;
   hotlinksDescription: string;
+  feedTitle: string;
 }
 
 const labels: Record<Locale, SiteLabels> = {
@@ -18,6 +19,7 @@ const labels: Record<Locale, SiteLabels> = {
     articlesDescription: articlesConfig.description,
     hotlinksLabel: hotlinksConfig.label,
     hotlinksDescription: hotlinksConfig.description,
+    feedTitle: `${siteConfig.me} — RSS`,
   },
   ru: {
     me: siteConfig.me,
@@ -28,6 +30,7 @@ const labels: Record<Locale, SiteLabels> = {
     hotlinksLabel: "Горячие ссылки",
     hotlinksDescription:
       "Ссылки на статьи/видео, которые я считаю полезными, с моими комментариями",
+    feedTitle: `${siteConfig.me} — RSS-лента`,
   },
 };
 

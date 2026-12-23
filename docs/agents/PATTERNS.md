@@ -17,7 +17,7 @@ All content Markdown files follow the pattern:
 
 Examples:
 
-- `2023-05-07T10:04:00.000Z-webassembly-javascript.md`
+- `2023-05-07T10:04:00.000Z-webassembly-javascript-ecosystem.md`
 - `2023-06-10T00:00:00.000Z-juno-db.md`
 
 The timestamp encodes the `publishedAt` date; the slug becomes the URL path
@@ -38,10 +38,13 @@ thumbnail: Optional image path
 tags:
   - tag-one
   - tag-two
+lang: en
 ---
 ```
 
 Hotlinks additionally require a `source` field (URL to the original resource).
+The `lang` field selects the entry's locale (`en` or `ru`; schema default is
+`ru`), so each locale's pages render only their own entries.
 
 ### Brief Component Hierarchy
 
@@ -59,13 +62,21 @@ When adding a new collection, follow this pattern: create a
 
 ### Dynamic Route Pattern
 
-Dynamic pages use `getStaticPaths` with content collection entries:
+Dynamic pages use `getStaticPaths` with content collection entries, filtered to
+the locale the page renders (the `src/pages/ru/` mirrors filter
+`lang === "ru"`):
 
 ```typescript
 // src/pages/[...slug].astro
 export const getStaticPaths = (async () => {
-  const allArticles = await getCollection("articles");
-  const allHotLinks = await getCollection("hotlinks");
+  const allArticles = await getCollection(
+    "articles",
+    (entry) => entry.data.lang === "en",
+  );
+  const allHotLinks = await getCollection(
+    "hotlinks",
+    (entry) => entry.data.lang === "en",
+  );
   const sorted = [...allArticles, ...allHotLinks].sort(
     arrayDateComparator((item) => item.data.publishedAt),
   );
@@ -75,6 +86,10 @@ export const getStaticPaths = (async () => {
   }));
 }) satisfies GetStaticPaths;
 ```
+
+New shared code should reuse `localizedEntries(locale)` from
+`src/utils/content-entries.ts` (merged articles + hotlinks for one locale)
+instead of re-declaring the collection merge.
 
 ### Date Sorting
 
@@ -135,14 +150,14 @@ import type { HotLinkData } from "src/content.config";
 
 ## Naming and Layout Conventions
 
-| Thing              | Convention                     | Example                                              |
-| ------------------ | ------------------------------ | ---------------------------------------------------- |
-| Astro components   | PascalCase, `.astro` extension | `BriefArticle.astro`, `HeaderLink.astro`             |
-| SolidJS components | PascalCase, `.tsx` extension   | `ThemeToggle.tsx`, `Sun.tsx`                         |
-| Utility modules    | kebab-case, `.ts` extension    | `array-date-comparator.ts`                           |
-| Content files      | `{timestamp}-{slug}.md`        | `2023-05-07T10:04:00.000Z-webassembly-javascript.md` |
-| Page routes        | kebab-case, `.astro` extension | `articles.astro`, `hotlinks.astro`                   |
-| Config files       | `*.config.mjs` at root         | `astro.config.mjs`, `eslint.config.mjs`              |
+| Thing              | Convention                     | Example                                                        |
+| ------------------ | ------------------------------ | -------------------------------------------------------------- |
+| Astro components   | PascalCase, `.astro` extension | `BriefArticle.astro`, `HeaderLink.astro`                       |
+| SolidJS components | PascalCase, `.tsx` extension   | `ThemeToggle.tsx`, `Sun.tsx`                                   |
+| Utility modules    | kebab-case, `.ts` extension    | `array-date-comparator.ts`                                     |
+| Content files      | `{timestamp}-{slug}.md`        | `2023-05-07T10:04:00.000Z-webassembly-javascript-ecosystem.md` |
+| Page routes        | kebab-case, `.astro` extension | `articles.astro`, `hotlinks.astro`                             |
+| Config files       | `*.config.mjs` at root         | `astro.config.mjs`, `eslint.config.mjs`                        |
 
 ## Styling Patterns
 
@@ -169,5 +184,9 @@ import type { HotLinkData } from "src/content.config";
 
 - No test framework is configured. Validation is via `npm run lint` and
   `npm run build`.
-- Content is bilingual (Russian and English) at the entry level — no locale
-  routing or i18n framework.
+- Content is bilingual (Russian and English) with real locale routing:
+  locale-prefixed pages and endpoints under `src/pages/ru/` (English is the
+  unprefixed default), per-entry `lang` frontmatter selecting which locale
+  renders each entry, and shared i18n utilities in `src/utils/i18n.ts` (locale
+  list and path helpers), `src/utils/i18n-labels.ts` (per-locale site copy), and
+  `src/utils/i18n-alternates.ts` (hreflang/OG alternates resolution).

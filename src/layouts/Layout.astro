@@ -6,18 +6,30 @@ import ThemeToggle from "src/components/solid/ThemeToggle";
 import HeaderLink from "src/components/HeaderLink.astro";
 import LanguageSwitcher from "src/components/LanguageSwitcher.astro";
 import { articlesConfig, hotlinksConfig, siteConfig } from "src/content.config";
-import { localePrefix, type Locale } from "src/utils/i18n";
+import { defaultLocale, localePrefix, type Locale } from "src/utils/i18n";
 import { getLabels } from "src/utils/i18n-labels";
+import { getLocaleAlternates, ogLocaleTags } from "src/utils/i18n-alternates";
 
 interface Props {
   title?: string;
   description?: string;
+  ogType?: "website" | "article";
+  /** Absolute or site-root-relative image URL; defaults to the site card. */
+  ogImage?: string;
 }
 
-const { title, description } = Astro.props;
+const DEFAULT_OG_IMAGE = "/og-default.png";
+
+const { title, description, ogType = "website", ogImage } = Astro.props;
 const currentLocale = (Astro.currentLocale ?? "en") as Locale;
 const prefix = localePrefix(currentLocale);
 const labels = getLabels(currentLocale);
+const metaDescription = description ?? title;
+const alternates = await getLocaleAlternates(Astro.url.pathname);
+const xDefault = alternates.find((alt) => alt.locale === defaultLocale);
+const absoluteUrl = (path: string) => new URL(path, Astro.url).href;
+const ogImageUrl = absoluteUrl(ogImage ?? DEFAULT_OG_IMAGE);
+const feedUrl = absoluteUrl(`${prefix}/rss.xml`);
 const PUBLIC_GOOGLE_SITE_VERIFICATION = import.meta.env
   .PUBLIC_GOOGLE_SITE_VERIFICATION;
 const PUBLIC_YANDEX_SITE_VERIFICATION = import.meta.env
@@ -48,6 +60,49 @@ const PUBLIC_UMAMI_WEBSITE_ID = import.meta.env.PUBLIC_UMAMI_WEBSITE_ID;
     <meta name="viewport" content="width=device-width" />
     <meta charset="utf-8" />
     <link rel="canonical" href={Astro.url} />
+    {alternates.map((alt) => (
+      <link
+        rel="alternate"
+        hreflang={alt.locale}
+        href={absoluteUrl(alt.path)}
+      />
+    ))}
+    {xDefault && (
+      <link
+        rel="alternate"
+        hreflang="x-default"
+        href={absoluteUrl(xDefault.path)}
+      />
+    )}
+    <link
+      rel="alternate"
+      type="application/rss+xml"
+      title={labels.feedTitle}
+      href={feedUrl}
+    />
+    {title && <meta property="og:title" content={title} />}
+    {metaDescription && (
+      <meta property="og:description" content={metaDescription} />
+    )}
+    <meta property="og:type" content={ogType} />
+    <meta property="og:url" content={Astro.url.href} />
+    <meta property="og:site_name" content={siteConfig.me} />
+    <meta property="og:locale" content={ogLocaleTags[currentLocale]} />
+    {alternates
+      .filter((alt) => alt.locale !== currentLocale)
+      .map((alt) => (
+        <meta
+          property="og:locale:alternate"
+          content={ogLocaleTags[alt.locale]}
+        />
+      ))}
+    <meta property="og:image" content={ogImageUrl} />
+    <meta name="twitter:card" content="summary_large_image" />
+    {title && <meta name="twitter:title" content={title} />}
+    {metaDescription && (
+      <meta name="twitter:description" content={metaDescription} />
+    )}
+    <meta name="twitter:image" content={ogImageUrl} />
     <link rel="icon" href={new URL("/favicon.ico", Astro.url)} />
     <link rel="sitemap" href={new URL("/sitemap-index.xml", Astro.url)} />
     {PUBLIC_UMAMI_WEBSITE_ID && (
